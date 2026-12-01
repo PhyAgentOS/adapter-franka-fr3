@@ -2,6 +2,41 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## 节点接口与接线
+
+驱动 FR3 机械臂与原生夹爪。Skill 示例把臂和夹爪的命令分开接入，并把机器人状态供给两类控制器。
+
+| 运行入口 | 输入 | 输出 | 常见上游类型 | 常见下游类型 |
+| --- | --- | --- | --- | --- |
+| `robots-franka-fr3` | `tick`, `action`, `action/arm`, `action/gripper`, `stop/arm`, `stop/gripper` | `state` | 控制器 / 定时器 | 控制器 / 策略 |
+
+命令定义 · [pyproject.toml](pyproject.toml) (`robots-franka-fr3`, `robots_franka_fr3`)
+
+端口定义 · [contract.py](src/robots_franka_fr3/contract.py) · [main.py](src/robots_franka_fr3/main.py) · [node.py](src/robots_franka_fr3/node.py)
+
+示例接线
+
+- [examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml) — `joint_trajectory_controller/joint_command` → `franka/action/arm` · `franka/state` → `gateway/proprio_state`
+
+### Endpoint 注册与 Tool 映射
+
+本仓节点通过 Dora 端口接入，未注册 Forge ToolEndpoint。
+
+| 示例 profile 中的 Tool ID | Endpoint / operation | 映射来源 |
+| --- | --- | --- |
+| `motion.resolve_relative_pose` | `motion.relative_pose / resolve` | [adapter-franka-fr3 / gateway.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+| `motion.move_pose` | `motion.server / move_pose` | [adapter-franka-fr3 / gateway.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+| `gripper.set_opening` | `gripper.controller / set_opening` | [adapter-franka-fr3 / gateway.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+
+这些 Tool 由示例 Skill 中的其他提供节点承接。
+
+### 版本适用范围
+
+| 分支 | 运行环境 | 对应版本源码 |
+| --- | --- | --- |
+| `main` | Forge 2.x | [pyproject.toml](pyproject.toml) · [接口实现](src/robots_franka_fr3/main.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/52cb7eb13de8a402217a93be1a44c909c3a19953/pyproject.toml) · [接口实现](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/52cb7eb13de8a402217a93be1a44c909c3a19953/src/robots_franka_fr3/main.py) |
+
 ## BREAKING CHANGE：Forge 2.x / Dora 1.x 迁移
 
 本次从 Forge 1.x / Dora 0.4.x 升级需要协同部署。节点对接前必须对齐 Forge 包、Dora CLI/coordinator/daemon、本节点及上下游节点的版本；不支持在 Forge 1.x 部署中只替换单个节点。可执行产物也需要使用匹配环境重新构建和部署。仍使用旧技术栈的部署请保留在 `stable/1.x`。

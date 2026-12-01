@@ -2,6 +2,41 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## Node interfaces and wiring
+
+Drive an FR3 arm and its native hand. The Skill example sends arm and gripper commands on separate inputs and supplies the robot state to both controllers.
+
+| Entry point | Inputs | Outputs | Typical upstream | Typical downstream |
+| --- | --- | --- | --- | --- |
+| `robots-franka-fr3` | `tick`, `action`, `action/arm`, `action/gripper`, `stop/arm`, `stop/gripper` | `state` | controller / timer | controller / policy |
+
+Declared commands · [pyproject.toml](pyproject.toml) (`robots-franka-fr3`, `robots_franka_fr3`)
+
+Port definitions · [contract.py](src/robots_franka_fr3/contract.py) · [main.py](src/robots_franka_fr3/main.py) · [node.py](src/robots_franka_fr3/node.py)
+
+Example connections
+
+- [examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml) — `joint_trajectory_controller/joint_command` → `franka/action/arm` · `franka/state` → `gateway/proprio_state`
+
+### Endpoints and Tool bindings
+
+This node has no Forge ToolEndpoint registration. Its Dora ports are the integration surface.
+
+| Tool ID in the example profile | Endpoint / operation | Binding source |
+| --- | --- | --- |
+| `motion.resolve_relative_pose` | `motion.relative_pose / resolve` | [adapter-franka-fr3 / gateway.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+| `motion.move_pose` | `motion.server / move_pose` | [adapter-franka-fr3 / gateway.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+| `gripper.set_opening` | `gripper.controller / set_opening` | [adapter-franka-fr3 / gateway.yaml](examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+
+The example profile binds these Tools to other provider nodes in the Skill.
+
+### Version lines
+
+| Branch | Runtime family | Source for this line |
+| --- | --- | --- |
+| `main` | Forge 2.x | [pyproject.toml](pyproject.toml) · [interface](src/robots_franka_fr3/main.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/52cb7eb13de8a402217a93be1a44c909c3a19953/pyproject.toml) · [interface](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/52cb7eb13de8a402217a93be1a44c909c3a19953/src/robots_franka_fr3/main.py) |
+
 ## BREAKING CHANGE: Forge 2.x / Dora 1.x migration
 
 This migration from Forge 1.x / Dora 0.4.x requires coordinated deployment. Align the Forge packages, Dora CLI/coordinator/daemon, this node and its peer nodes before connecting a dataflow; replacing only one node in a Forge 1.x deployment is unsupported. Rebuild and redeploy executable artifacts with the matching environment. Keep `stable/1.x` for deployments that still use the previous stack.
